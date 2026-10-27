@@ -30,7 +30,7 @@ function buildMaze(size: number, shape: Shape): Maze {
       return [{ index: ny * columns + wrappedX, wall: d.wall, opposite: d.opposite }];
     });
   };
-  const start = shape === 'square' ? 0 : Math.floor(columns / 2);
+  const start = 0;
   const parent = new Int32Array(cells.length).fill(-1);
   const stack = [start];
   cells[start].visited = true;
@@ -58,7 +58,8 @@ function buildMaze(size: number, shape: Shape): Maze {
     cells[0].walls[0] = false;
     cells[cells.length - 1].walls[2] = false;
   } else {
-    // The path begins in the middle and leaves through the outer rim.
+    // Open one inner-ring segment so the empty center has a clear entrance.
+    cells[start].walls[0] = false;
     cells[destination].walls[2] = false;
   }
   return { shape, size, columns, rows, cells, solution };
@@ -82,7 +83,7 @@ function rectSegments(maze: Maze): Segment[] {
 function polarSegments(maze: Maze): Segment[] {
   const { columns, rows, cells } = maze;
   const segments: Segment[] = [];
-  const center = { x: .5, y: .5 }, radius = .48;
+  const center = { x: .5, y: .5 }, innerRadius = .14, radius = .48;
   const point = (r: number, angle: number) => ({ x: center.x + Math.cos(angle) * r, y: center.y + Math.sin(angle) * r });
   const arc = (r: number, a1: number, a2: number) => {
     const parts = Math.max(2, Math.ceil(Math.abs(a2 - a1) * 16));
@@ -96,8 +97,9 @@ function polarSegments(maze: Maze): Segment[] {
     const cell = cells[r * columns + s];
     const a1 = -Math.PI / 2 + (s / columns) * Math.PI * 2;
     const a2 = -Math.PI / 2 + ((s + 1) / columns) * Math.PI * 2;
-    const inner = (r / rows) * radius, outer = ((r + 1) / rows) * radius;
-    if (cell.walls[0] && r > 0) arc(inner, a1, a2);
+    const inner = innerRadius + (r / rows) * (radius - innerRadius);
+    const outer = innerRadius + ((r + 1) / rows) * (radius - innerRadius);
+    if (cell.walls[0]) arc(inner, a1, a2);
     if (cell.walls[1] && (s === columns - 1 || cells[r * columns + ((s + 1) % columns)].walls[3])) {
       // Each spoke is drawn once, at the start of a closed wall run.
       const neighbor = cells[r * columns + ((s + 1) % columns)];
@@ -118,14 +120,18 @@ function solutionPoints(maze: Maze): { x: number; y: number }[] {
     points.push({ x: points[points.length - 1].x, y: 1 });
     return points;
   }
-  const center = { x: .5, y: .5 }, max = .48;
+  const center = { x: .5, y: .5 }, innerRadius = .14, max = .48;
   const points = maze.solution.map((id) => {
     const ring = Math.floor(id / maze.columns), sector = id % maze.columns;
     const angle = -Math.PI / 2 + ((sector + .5) / maze.columns) * Math.PI * 2;
-    const r = ((ring + .52) / maze.rows) * max;
+    const r = innerRadius + ((ring + .52) / maze.rows) * (max - innerRadius);
     return { x: center.x + Math.cos(angle) * r, y: center.y + Math.sin(angle) * r };
   });
-  points.push({ x: .5, y: .98 });
+  const destination = maze.solution[maze.solution.length - 1];
+  const exitSector = destination % maze.columns;
+  const exitAngle = -Math.PI / 2 + ((exitSector + .5) / maze.columns) * Math.PI * 2;
+  points.unshift(center);
+  points.push({ x: center.x + Math.cos(exitAngle) * .49, y: center.y + Math.sin(exitAngle) * .49 });
   return points;
 }
 
