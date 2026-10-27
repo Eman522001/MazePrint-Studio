@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "MazePrint Studio"
+description = "تطبيق ويب مستقل باللغة العربية لإنشاء متاهات قابلة للطباعة، مع معاينة مباشرة وخيارات للتحكم بالحجم والسماكة والشكل وإظهار الحل وتصدير PDF بمقاسي A4 وA5."
+version = "1.0.0"
+id = "artifacts/mazeprint-studio"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22022
+
+[services.development]
+run = "pnpm --filter @workspace/mazeprint-studio run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mazeprint-studio", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/mazeprint-studio/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22022"
+BASE_PATH = "/"
